@@ -5,6 +5,9 @@
   "name": "headway",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
+  // Short address on the own domain; the old headway.headway-4th.workers.dev keeps working.
+  "routes": [{ "pattern": "hw.xasanboydev.uz", "custom_domain": true }],
+  "workers_dev": true,
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
