@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleCheck, Headphones, Loader2 } from 'lucide-react';
 import type { Section } from '../data/types';
 import { useAuthApi } from '../lib/auth';
@@ -7,12 +7,13 @@ import { levelHref, sectionHref } from '../lib/route';
 import { useStored } from '../lib/storage';
 import type { ThemeApi } from '../lib/theme';
 import { usePlayer } from '../player/PlayerContext';
-import AnswerSheet from './AnswerSheet';
 import BookPage from './BookPage';
 import Glass from './Glass';
 import type { LastVisit } from './Home';
-import QuizSheet from './QuizSheet';
 import { ThemeButton } from './TopBar';
+
+const AnswerSheet = lazy(() => import('./AnswerSheet'));
+const QuizSheet = lazy(() => import('./QuizSheet'));
 
 interface Props {
   section: Section;
@@ -73,6 +74,12 @@ export default function Reader({ section, startPage, theme }: Props) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [revealBar]);
+
+  // Fetch the answer sheet's code in the background, so the first tap on ✓ opens it at once.
+  useEffect(() => {
+    const t = window.setTimeout(() => void (teacher ? import('./AnswerSheet') : import('./QuizSheet')), 2500);
+    return () => window.clearTimeout(t);
+  }, [teacher]);
 
   const pos = level.sections.indexOf(section);
   const prev = level.sections[pos - 1];
@@ -253,12 +260,14 @@ export default function Reader({ section, startPage, theme }: Props) {
         </nav>
       </main>
 
-      {answerIdx != null &&
-        (teacher ? (
-          <AnswerSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
-        ) : (
-          <QuizSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
-        ))}
+      <Suspense>
+        {answerIdx != null &&
+          (teacher ? (
+            <AnswerSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
+          ) : (
+            <QuizSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
+          ))}
+      </Suspense>
     </div>
   );
 }

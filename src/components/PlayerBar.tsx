@@ -224,13 +224,13 @@ function SeekBar({ isBuffering }: { isBuffering: boolean }) {
         <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-ink/10 dark:bg-white/10">
           {/* YouTube-style buffered progress bar */}
           <div
-            className="absolute top-0 bottom-0 left-0 rounded-full bg-ink/20 dark:bg-white/20 transition-all duration-300"
-            style={{ width: `${bufferPct}%` }}
+            className="absolute inset-0 origin-left rounded-full bg-ink/20 transition-transform duration-300 dark:bg-white/20"
+            style={{ transform: `scaleX(${bufferPct / 100})` }}
           />
           {/* Played progress bar */}
           <div
-            className="absolute top-0 bottom-0 left-0 rounded-full bg-linear-to-r from-coral to-orange-400 transition-all"
-            style={{ width: `${playPct}%` }}
+            className="absolute inset-0 origin-left rounded-full bg-linear-to-r from-coral to-orange-400 transition-transform"
+            style={{ transform: `scaleX(${playPct / 100})` }}
           />
         </div>
 
