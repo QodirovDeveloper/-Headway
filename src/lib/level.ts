@@ -16,6 +16,8 @@ export interface Level extends LevelMeta {
   hotspotsOn: (p: number) => LevelData['book']['pages'][string];
   pageRatio: (p: number) => number;
   pageSrc: (p: number) => string;
+  /** srcset: a 900 px copy (made by tools/make_small_pages.py) and the full page. */
+  pageSrcSet: (p: number) => string;
   audioSrc: (t: string) => string;
   telegramUrl: (t: string) => string;
   /** Printed page number in the book. */
@@ -55,6 +57,10 @@ export function makeLevel(meta: LevelMeta, data: LevelData): Level {
     hotspotsOn: (p) => book.pages[p] ?? [],
     pageRatio: (p) => book.ratio[p] ?? 1.3,
     pageSrc: (p) => `/${meta.id}/pages/p${String(p).padStart(3, '0')}.webp`,
+    pageSrcSet: (p) => {
+      const base = `/${meta.id}/pages/p${String(p).padStart(3, '0')}`;
+      return `${base}_900.webp 900w, ${base}.webp 1300w`;
+    },
     audioSrc: (t) => `/${meta.id}/audio/${t}.mp3`,
     telegramUrl: (t) => `https://t.me/${book.channel}/${book.posts[t]}`,
     printed: (p) => p - book.pageOffset,
