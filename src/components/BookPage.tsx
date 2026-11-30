@@ -11,7 +11,7 @@ interface Props {
 }
 
 function BookPage({ p, activeTrack, listened, onTrack, onAnswer }: Props) {
-  const { answersOn, hotspotsOn, pageRatio, pageSrc, printed } = useLevel();
+  const { answersOn, hotspotsOn, pageRatio, pageSrc, pageSrcSet, printed } = useLevel();
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -23,6 +23,10 @@ function BookPage({ p, activeTrack, listened, onTrack, onAnswer }: Props) {
         {!loaded && <div className="absolute inset-0 animate-pulse bg-paper-2 lite:animate-none dark:bg-night-2" />}
         <img
           src={pageSrc(p)}
+          // The page is at most ~736 CSS px wide: 1× screens (the classroom board) and
+          // 2× phones get the 900 px copy, sharper screens the full page.
+          srcSet={pageSrcSet(p)}
+          sizes="(min-width: 768px) 736px, calc(100vw - 24px)"
           alt={`Page ${printed(p)}`}
           loading="lazy"
           decoding="async"
