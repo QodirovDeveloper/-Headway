@@ -1,18 +1,20 @@
-import { useEffect } from 'react';
-import Admin from './components/Admin';
+import { lazy, Suspense, useEffect } from 'react';
 import AuthPage from './components/Auth';
 import { GlassTextDefs } from './components/GlassText';
 import Home from './components/Home';
 import Hub from './components/Hub';
-import Market from './components/Market';
 import PlayerBar from './components/PlayerBar';
-import Ranking from './components/Ranking';
 import Reader from './components/Reader';
 import { findLevel } from './data/levels';
 import { AuthContext, SIGN_UP_OPEN, useAuth } from './lib/auth';
 import { LevelContext, useLevelData } from './lib/level';
 import { hubHref, useRoute } from './lib/route';
 import { useTheme } from './lib/theme';
+
+// Pages most visits never open load on demand, so the classroom board parses less JS at start.
+const Admin = lazy(() => import('./components/Admin'));
+const Market = lazy(() => import('./components/Market'));
+const Ranking = lazy(() => import('./components/Ranking'));
 
 export default function App() {
   const route = useRoute();
@@ -71,7 +73,7 @@ export default function App() {
       <div className="paper-grain min-h-dvh">
         {!section && <SchoolBackdrop />}
         {!section && <GlassTextDefs />}
-        {page}
+        <Suspense fallback={<Loading />}>{page}</Suspense>
         <PlayerBar />
       </div>
     </AuthContext.Provider>

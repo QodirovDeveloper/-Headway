@@ -165,7 +165,7 @@ function SectionCard({ section, index, wide }: { section: Section; index: number
     >
       <span
         aria-hidden
-        className={`absolute -top-10 -right-10 size-32 rounded-full bg-linear-to-br ${gradientOf(section)} opacity-15 blur-2xl transition group-hover:opacity-30`}
+        className={`absolute -top-10 -right-10 size-32 rounded-full bg-linear-to-br ${gradientOf(section)} opacity-15 blur-2xl transition group-hover:opacity-30 lite:hidden`}
       />
       <span
         className={`relative grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${gradientOf(section)} font-display text-2xl font-semibold text-white shadow-md sm:size-14`}

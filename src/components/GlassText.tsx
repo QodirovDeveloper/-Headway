@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { canRefract } from '../lib/glass';
+import { useRefract } from '../lib/perf';
 
 // Big headings cut out of thick glass. The letters show the school photo behind
 // the page (background-clip: text, see `.glass-text` in index.css); the SVG filter
@@ -15,6 +15,7 @@ type Props = HTMLAttributes<HTMLHeadingElement> & {
 };
 
 export default function GlassText({ as: Tag = 'h1', size = 'lg', className = '', children, ...rest }: Props) {
+  const canRefract = useRefract();
   return (
     <Tag className={`${canRefract ? `glass-text glass-text-${size}` : ''} ${className}`} {...rest}>
       {children}
@@ -24,7 +25,7 @@ export default function GlassText({ as: Tag = 'h1', size = 'lg', className = '',
 
 /** One copy of the filters per page that uses GlassText. */
 export function GlassTextDefs() {
-  if (!canRefract) return null;
+  if (!useRefract()) return null;
   return (
     <svg aria-hidden width="0" height="0" className="absolute">
       {/* Dark pages: clear glass. Light pages: smoked glass, so it still stands out. */}

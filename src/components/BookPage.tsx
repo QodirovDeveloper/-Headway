@@ -20,14 +20,14 @@ function BookPage({ p, activeTrack, listened, onTrack, onAnswer }: Props) {
         className="relative overflow-hidden rounded-2xl bg-white shadow-xl shadow-ink/10 ring-1 ring-black/5 sm:rounded-3xl dark:shadow-black/40 dark:ring-white/10"
         style={{ aspectRatio: `1 / ${pageRatio(p)}` }}
       >
-        {!loaded && <div className="absolute inset-0 animate-pulse bg-paper-2 dark:bg-night-2" />}
+        {!loaded && <div className="absolute inset-0 animate-pulse bg-paper-2 lite:animate-none dark:bg-night-2" />}
         <img
           src={pageSrc(p)}
           alt={`Page ${printed(p)}`}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
-          className={`absolute inset-0 size-full transition-opacity duration-500 dark:brightness-[0.93] ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 size-full transition-opacity duration-500 dark:brightness-[0.93] lite:transition-none lite:dark:filter-none ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
 
         {hotspotsOn(p).map(([t, x, y, w, h]) => {
@@ -37,7 +37,7 @@ function BookPage({ p, activeTrack, listened, onTrack, onAnswer }: Props) {
             ? 'bg-coral/35 outline-coral shadow-[0_0_0_6px_rgb(239_90_60/0.25)]'
             : heard
               ? 'bg-mint/10 outline-mint/80 hover:bg-mint/25'
-              : 'bg-coral/10 outline-coral/90 animate-pulse-ring hover:bg-coral/25';
+              : 'hotspot-pulse bg-coral/10 outline-coral/90 hover:bg-coral/25';
           return (
             <button
               key={`${t}@${x},${y}`}

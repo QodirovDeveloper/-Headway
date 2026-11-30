@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleCheck, Headphones } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, CircleCheck, Headphones, Loader2 } from 'lucide-react';
 import type { Section } from '../data/types';
 import { useAuthApi } from '../lib/auth';
 import { gradientOf, isUnit, pageNumbers, sectionId, trackLabel, useLevel } from '../lib/level';
@@ -7,12 +7,13 @@ import { levelHref, sectionHref } from '../lib/route';
 import { useStored } from '../lib/storage';
 import type { ThemeApi } from '../lib/theme';
 import { usePlayer } from '../player/PlayerContext';
-import AnswerSheet from './AnswerSheet';
 import BookPage from './BookPage';
 import Glass from './Glass';
 import type { LastVisit } from './Home';
-import QuizSheet from './QuizSheet';
 import { ThemeButton } from './TopBar';
+
+const AnswerSheet = lazy(() => import('./AnswerSheet'));
+const QuizSheet = lazy(() => import('./QuizSheet'));
 
 interface Props {
   section: Section;
@@ -25,7 +26,7 @@ export default function Reader({ section, startPage, theme }: Props) {
   const pages = pageNumbers(section);
   const tracks = level.tracksOf(section);
   const answerCount = level.answersOf(section).length;
-  const { now, playing, listenedIn, play, toggle } = usePlayer();
+  const { now, playing, status, listenedIn, play, toggle } = usePlayer();
   const activeTrack = now?.level.id === level.id ? now.track : null;
   const listened = listenedIn(level.id);
 
@@ -73,6 +74,12 @@ export default function Reader({ section, startPage, theme }: Props) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [revealBar]);
+
+  // Fetch the answer sheet's code in the background, so the first tap on ✓ opens it at once.
+  useEffect(() => {
+    const t = window.setTimeout(() => void (teacher ? import('./AnswerSheet') : import('./QuizSheet')), 2500);
+    return () => window.clearTimeout(t);
+  }, [teacher]);
 
   const pos = level.sections.indexOf(section);
   const prev = level.sections[pos - 1];
@@ -186,6 +193,7 @@ export default function Reader({ section, startPage, theme }: Props) {
               {tracks.map((t) => {
                 const active = t === activeTrack;
                 const heard = listened.has(t);
+                const isBusy = active && (status === 'loading' || status === 'buffering');
                 return (
                   <button
                     key={t}
@@ -197,7 +205,13 @@ export default function Reader({ section, startPage, theme }: Props) {
                         : 'bg-white/55 text-ink ring-1 ring-white/70 hover:ring-coral/40 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10'
                     }`}
                   >
-                    {active && playing ? <EqualizerIcon /> : heard && <Check className="size-3.5 text-mint" strokeWidth={3} />}
+                    {isBusy ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : active && playing ? (
+                      <EqualizerIcon />
+                    ) : (
+                      heard && <Check className="size-3.5 text-mint" strokeWidth={3} />
+                    )}
                     {trackLabel(t)}
                   </button>
                 );
@@ -246,12 +260,14 @@ export default function Reader({ section, startPage, theme }: Props) {
         </nav>
       </main>
 
-      {answerIdx != null &&
-        (teacher ? (
-          <AnswerSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
-        ) : (
-          <QuizSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
-        ))}
+      <Suspense>
+        {answerIdx != null &&
+          (teacher ? (
+            <AnswerSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
+          ) : (
+            <QuizSheet key={answerIdx} index={answerIdx} onClose={closeSheet} />
+          ))}
+      </Suspense>
     </div>
   );
 }

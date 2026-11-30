@@ -7,7 +7,8 @@ import {
   type ElementType,
   type HTMLAttributes,
 } from 'react';
-import { canRefract, displacementMap } from '../lib/glass';
+import { displacementMap } from '../lib/glass';
+import { useRefract } from '../lib/perf';
 
 type Props = HTMLAttributes<HTMLElement> &
   Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel'> & {
@@ -47,10 +48,14 @@ export default function Glass({
   const ref = useRef<HTMLElement>(null);
   const id = `glass-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [shape, setShape] = useState<{ w: number; h: number; map: string } | null>(null);
+  const refract = useRefract();
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!canRefract || !el) return;
+    if (!refract || !el) {
+      setShape(null);
+      return;
+    }
     let last = '';
     const measure = () => {
       const w = el.offsetWidth;
@@ -60,18 +65,19 @@ export default function Glass({
       const key = `${w}x${h}x${r}`;
       if (key === last) return;
       last = key;
-      setShape({ w, h, map: displacementMap(w, h, r, Math.min(bezel, w / 2, h / 2)) });
+      setShape({ w, h, map: cachedMap(w, h, r, Math.min(bezel, w / 2, h / 2)) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [bezel]);
+  }, [bezel, refract]);
 
+  const on = refract && shape;
   const src = frost > 0 ? 'frost' : 'SourceGraphic';
   return (
-    <Tag ref={ref} className={`glass ${className}`} style={shape ? { ...style, backdropFilter: `url(#${id})` } : style} {...rest}>
-      {shape && (
+    <Tag ref={ref} className={`glass ${className}`} style={on ? { ...style, backdropFilter: `url(#${id})` } : style} {...rest}>
+      {refract && shape && (
         <svg aria-hidden width="0" height="0" className="absolute">
           <filter
             id={id}
@@ -132,4 +138,18 @@ export default function Glass({
       {children}
     </Tag>
   );
+}
+
+// Same-sized panes (chips, buttons, cards in a grid) share one map instead of each
+// filling a canvas pixel by pixel and encoding it to PNG on the main thread.
+const maps = new Map<string, string>();
+function cachedMap(w: number, h: number, r: number, bezel: number) {
+  const key = `${w}x${h}x${r}x${bezel}`;
+  let map = maps.get(key);
+  if (map == null) {
+    map = displacementMap(w, h, r, bezel);
+    if (maps.size > 64) maps.clear();
+    maps.set(key, map);
+  }
+  return map;
 }

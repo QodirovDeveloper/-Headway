@@ -42,7 +42,7 @@ export async function serveMedia(req: Request, env: Env, url: URL): Promise<Resp
     if (!head) return new Response('Not found.', { status: 404 });
     return new Response(null, {
       status: 200,
-      headers: mediaHeaders(contentType, head.size, head.etag),
+      headers: mediaHeaders(contentType, head.size, head.httpEtag),
     });
   }
 
@@ -63,6 +63,18 @@ export async function serveMedia(req: Request, env: Env, url: URL): Promise<Resp
     r2Options = { range: parsed };
   }
 
+  // Seen it before and unchanged → 304, the browser shows its own copy (no re-download).
+  const ifNoneMatch = req.headers.get('If-None-Match');
+  if (ifNoneMatch && !rangeHeader) {
+    const head = await env.HEADWAY_MEDIA.head(key);
+    if (!head) return new Response('Not found.', { status: 404 });
+    if (ifNoneMatch.split(',').some((t) => t.trim().replace(/^W\//, '') === head.httpEtag)) {
+      const h = mediaHeaders(contentType, head.size, head.httpEtag);
+      h.delete('Content-Length');
+      return new Response(null, { status: 304, headers: h });
+    }
+  }
+
   const obj = await env.HEADWAY_MEDIA.get(key, r2Options as R2GetOptions);
   if (!obj) return new Response('Not found.', { status: 404 });
 
@@ -74,7 +86,7 @@ export async function serveMedia(req: Request, env: Env, url: URL): Promise<Resp
     });
   }
 
-  const headers = mediaHeaders(contentType, obj.size, obj.etag);
+  const headers = mediaHeaders(contentType, obj.size, obj.httpEtag);
 
   // Full response (no range or range not applied).
   if (!rangeHeader || !('range' in (r2Options ?? {}))) {
@@ -100,8 +112,10 @@ function mediaHeaders(contentType: string, size: number, etag?: string): Headers
     'Content-Type': contentType,
     'Content-Length': String(size),
     'Accept-Ranges': 'bytes',
-    // Private: must revalidate with the server (which checks the session cookie).
-    'Cache-Control': 'private, no-cache',
+    // Private (only this browser keeps a copy). Page images and covers never change, so the
+    // browser may reuse them for a day without asking — turning pages in the classroom
+    // doesn't re-download them. Audio is checked each time (a 304 when unchanged).
+    'Cache-Control': contentType.startsWith('image/') ? 'private, max-age=86400' : 'private, no-cache',
   });
   if (etag) h.set('ETag', etag);
   return h;
